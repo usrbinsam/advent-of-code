@@ -1,5 +1,6 @@
 const std = @import("std");
 const Pair = struct { *[]const u8, *u32 };
+const print = std.debug.print;
 
 fn lessThanFn(_: void, lhs: Pair, rhs: Pair) bool {
     return lhs[1].* > rhs[1].*;
@@ -56,7 +57,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     std.mem.sort(Pair, pairs, {}, lessThanFn);
-    std.debug.print("top3: \n", .{});
+    print("top3: \n", .{});
     var top3: [3]u32 = undefined;
 
     for (0..3) |n| {
@@ -65,10 +66,10 @@ pub fn main(init: std.process.Init) !void {
         std.debug.print("{s} occurs {d} times\n", .{ key.*, val.* });
         top3[n] = try std.fmt.parseInt(u32, key.*, 10);
     }
-    std.debug.print("product of top 3 = {d}\n", .{top3[0] * top3[1] * top3[2]});
+    print("product of top 3 = {d}\n", .{top3[0] * top3[1] * top3[2]});
 
-    std.debug.print("---\n", .{});
-    std.debug.print("last3: \n", .{});
+    print("---\n", .{});
+    print("last3: \n", .{});
     var low3: [3]u32 = undefined;
     for (pairs.len - 3..pairs.len, 0..3) |n, x| {
         const key = pairs[n][0];
@@ -78,7 +79,7 @@ pub fn main(init: std.process.Init) !void {
         low3[x] = try std.fmt.parseInt(u32, key.*, 10);
     }
 
-    std.debug.print("product of low 3 = {d}\n", .{low3[0] * low3[1] * low3[2]});
+    print("product of low 3 = {d}\n", .{low3[0] * low3[1] * low3[2]});
 }
 
 test "countUniqueLines" {
