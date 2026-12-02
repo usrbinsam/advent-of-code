@@ -8,8 +8,6 @@ fn lessThanFn(_: void, lhs: Pair, rhs: Pair) bool {
 
 fn countUniqueLines(r: *std.Io.Reader, map: *std.StringHashMap(u32)) !void {
     while (try r.takeDelimiter('\n')) |line| {
-        std.debug.print("{s} = ", .{line});
-
         if (std.ascii.eqlIgnoreCase(line, "")) {
             continue;
         }
@@ -21,8 +19,6 @@ fn countUniqueLines(r: *std.Io.Reader, map: *std.StringHashMap(u32)) !void {
         }
 
         gop.value_ptr.* += 1;
-
-        std.debug.print(" | map count = {d} | map cap = {d}\n", .{ map.count(), map.capacity() });
     }
 }
 
@@ -76,22 +72,36 @@ pub fn main(init: std.process.Init) !void {
         i += 1;
     }
 
-    for (pairs) |p| {
-        std.debug.print("pair: {any}\n", .{p});
-    }
-
     std.mem.sort(Pair, pairs, {}, lessThanFn);
     std.debug.print("top3: \n", .{});
+    var top3: [3]u32 = undefined;
+
     for (0..3) |n| {
         const key = pairs[n][0];
         const val = pairs[n][1];
-        std.debug.print("n = {d}, key = {s}, value = {d}\n", .{ n, key.*, val.* });
+        std.debug.print("{s} occurs {d} times\n", .{ key.*, val.* });
+        top3[n] = try std.fmt.parseInt(u32, key.*, 10);
     }
+    std.debug.print("product of top 3 = {d}\n", .{mul(&top3)});
 
     std.debug.print("last3: \n", .{});
-    for (pairs.len - 3..pairs.len) |n| {
+    var low3: [3]u32 = undefined;
+    for (pairs.len - 3..pairs.len, 0..3) |n, x| {
         const key = pairs[n][0];
         const val = pairs[n][1];
-        std.debug.print("n = {d}, key = {s}, value = {d}\n", .{ n, key.*, val.* });
+        std.debug.print("{s} occurs {d} times\n", .{ key.*, val.* });
+
+        low3[x] = try std.fmt.parseInt(u32, key.*, 10);
     }
+
+    std.debug.print("product of low 3 = {d}\n", .{mul(&low3)});
+}
+
+fn mul(facts: []u32) u32 {
+    var product: u32 = facts[0];
+    for (facts[1..]) |f| {
+        product *= f;
+    }
+
+    return product;
 }
