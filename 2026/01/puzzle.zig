@@ -1,5 +1,4 @@
 const std = @import("std");
-
 const Pair = struct { *[]const u8, *u32 };
 
 fn lessThanFn(_: void, lhs: Pair, rhs: Pair) bool {
@@ -20,22 +19,6 @@ fn countUniqueLines(r: *std.Io.Reader, map: *std.StringHashMap(u32)) !void {
 
         gop.value_ptr.* += 1;
     }
-}
-
-test "countUniqueLines" {
-    const io = std.testing.io;
-
-    const cwd = std.Io.Dir.cwd();
-    const dir = try cwd.openDir(std.testing.io, ".", .{});
-    defer dir.close(std.testing.io);
-
-    const f = try dir.openFile(io, "./ok", .{});
-    defer f.close(io);
-
-    var buf: [4096]u8 = undefined;
-    var file_reader = f.reader(io, &buf);
-    const reader = &file_reader.interface;
-    try countUniqueLines(reader);
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -82,8 +65,9 @@ pub fn main(init: std.process.Init) !void {
         std.debug.print("{s} occurs {d} times\n", .{ key.*, val.* });
         top3[n] = try std.fmt.parseInt(u32, key.*, 10);
     }
-    std.debug.print("product of top 3 = {d}\n", .{mul(&top3)});
+    std.debug.print("product of top 3 = {d}\n", .{top3[0] * top3[1] * top3[2]});
 
+    std.debug.print("---\n", .{});
     std.debug.print("last3: \n", .{});
     var low3: [3]u32 = undefined;
     for (pairs.len - 3..pairs.len, 0..3) |n, x| {
@@ -94,14 +78,21 @@ pub fn main(init: std.process.Init) !void {
         low3[x] = try std.fmt.parseInt(u32, key.*, 10);
     }
 
-    std.debug.print("product of low 3 = {d}\n", .{mul(&low3)});
+    std.debug.print("product of low 3 = {d}\n", .{low3[0] * low3[1] * low3[2]});
 }
 
-fn mul(facts: []u32) u32 {
-    var product: u32 = facts[0];
-    for (facts[1..]) |f| {
-        product *= f;
-    }
+test "countUniqueLines" {
+    const io = std.testing.io;
 
-    return product;
+    const cwd = std.Io.Dir.cwd();
+    const dir = try cwd.openDir(std.testing.io, ".", .{});
+    defer dir.close(std.testing.io);
+
+    const f = try dir.openFile(io, "./ok", .{});
+    defer f.close(io);
+
+    var buf: [4096]u8 = undefined;
+    var file_reader = f.reader(io, &buf);
+    const reader = &file_reader.interface;
+    try countUniqueLines(reader);
 }
