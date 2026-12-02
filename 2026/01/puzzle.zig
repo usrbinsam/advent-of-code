@@ -8,13 +8,21 @@ fn lessThanFn(_: void, lhs: Pair, rhs: Pair) bool {
 
 fn countUniqueLines(r: *std.Io.Reader, map: *std.StringHashMap(u32)) !void {
     while (try r.takeDelimiter('\n')) |line| {
-        var cnt = 1;
+        std.debug.print("{s} = ", .{line});
 
-        if (map.get(line)) |v| {
-            cnt = v + 1;
+        if (std.ascii.eqlIgnoreCase(line, "")) {
+            continue;
         }
 
-        try map.put(line, cnt);
+        const gop = try map.getOrPut(line);
+        if (!gop.found_existing) {
+            gop.key_ptr.* = try map.allocator.dupe(u8, line);
+            gop.value_ptr.* = 0;
+        }
+
+        gop.value_ptr.* += 1;
+
+        std.debug.print(" | map count = {d} | map cap = {d}\n", .{ map.count(), map.capacity() });
     }
 }
 
@@ -37,55 +45,30 @@ test "countUniqueLines" {
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
 
+    // allocator for the hash map used later, probably should be gpa but whatever
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
 
+    // FIXME: read filename from cmd line when I figure out how to do that
     const cwd = std.Io.Dir.cwd();
-
     const dir = try cwd.openDir(io, ".", .{});
     defer dir.close(io);
 
     const f = try dir.openFile(io, "./input", .{});
     defer f.close(io);
 
-    var file_buf: [4096]u8 = undefined;
+    var file_buf: [4096]u8 = undefined; // naive buffer size, probably over-allocating here but Sam Altman won't mind
     var file_reader = f.reader(io, &file_buf);
-    var reader = &file_reader.interface;
-    const buf: []u8 = try allocator.alloc(u8, 100);
+    const reader = &file_reader.interface;
 
-    _ = try reader.readSliceShort(buf);
-    var map = std.StringHashMap(u32).init(std.heap.page_allocator);
+    var map = std.StringHashMap(u32).init(arena.allocator());
+    defer map.deinit();
 
-    while (true) {
-        const line = (reader.takeDelimiter('\n') catch |err| switch (err) {
-            error.StreamTooLong => {
-                const skipped = try reader.discardDelimiterInclusive('\n');
-                std.debug.print("skipped {d} bytes\n", .{skipped});
-                continue;
-            },
-            else => |e| {
-                std.debug.print("!!! UNHANDLED ERROR\n", .{});
-                return e;
-            },
-        }) orelse break;
-        std.debug.print("{s}", .{line});
-    }
-
-    {
-        var it = std.mem.tokenizeAny(u8, buf, "\n");
-        while (it.next()) |item| {
-            std.debug.print("item = {s}\n", .{item});
-            var v: u32 = 1;
-            if (map.get(item)) |x| {
-                v = x + 1;
-            }
-            try map.put(item, v);
-        }
-    }
+    try countUniqueLines(reader, &map);
 
     var it = map.iterator();
-    var pairs: []Pair = try allocator.alloc(Pair, buf.len);
+    var pairs: []Pair = try allocator.alloc(Pair, map.count());
 
     var i: usize = 0;
     while (it.next()) |item| {
@@ -101,7 +84,14 @@ pub fn main(init: std.process.Init) !void {
     std.debug.print("top3: \n", .{});
     for (0..3) |n| {
         const key = pairs[n][0];
-        // const val = pairs[n][1];
-        std.debug.print("n = {d}, key = {s}\n", .{ n, key.* });
+        const val = pairs[n][1];
+        std.debug.print("n = {d}, key = {s}, value = {d}\n", .{ n, key.*, val.* });
+    }
+
+    std.debug.print("last3: \n", .{});
+    for (pairs.len - 3..pairs.len) |n| {
+        const key = pairs[n][0];
+        const val = pairs[n][1];
+        std.debug.print("n = {d}, key = {s}, value = {d}\n", .{ n, key.*, val.* });
     }
 }
