@@ -27,21 +27,8 @@ fn countDistance(path: []const u8) u32 {
     var travel: usize = 0;
 
     for (path) |waypoint| {
-        // const index: usize = std.mem.findScalar(u8, waypoints, waypoint).?;
-        // print("from '{c}' (idx {d}) to '{c}' (idx {d})\n", .{ waypoints[pos], pos, waypoint, index });
         const distance = getDistance(pos, waypoint);
         travel += distance;
-        // if (index > pos) {
-        //     const distance = index - pos;
-        //     travel += distance;
-        //     print("  {c} is {d} in front of us. ", .{ waypoint, distance });
-        // } else if (index <= pos) {
-        //     const to_end = 6 - pos;
-        //     const distance = to_end + index;
-        //     print("  {c} is {d} behind us.", .{ waypoint, distance });
-        //     travel += distance;
-        // }
-        // print("  travel = {d}\n", .{travel});
         pos = waypoint;
     }
 
@@ -61,7 +48,6 @@ test "vvvvvv" {
 }
 
 fn rearrangeLongest(path: []const u8, allocator: std.mem.Allocator) ![]u8 {
-    // starting at red, pick from `path` the next furthest item.
     var available: []u8 = try allocator.dupe(u8, path);
     var new_path: []u8 = try allocator.alloc(u8, path.len);
     var pos: u8 = 'r';
@@ -91,7 +77,7 @@ fn rearrangeLongest(path: []const u8, allocator: std.mem.Allocator) ![]u8 {
     return new_path;
 }
 
-test "rearrange01" {
+test "rearrange" {
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
