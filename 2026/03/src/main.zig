@@ -270,6 +270,14 @@ test "map" {
     try std.testing.expectEqual(30, m5.countSquares());
 }
 
-pub fn main() void {
-    print("main()", .{});
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var map: Grid = try .init(io, "input.txt", allocator);
+
+    print("width: {d}\n", .{map.width()});
+    print("height: {d}\n", .{map.height()});
+    print("squares: {d}\n", .{map.countSquares()});
 }
