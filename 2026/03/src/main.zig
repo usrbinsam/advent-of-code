@@ -60,11 +60,6 @@ const Grid = struct {
         const bottom_right_x = x + distance;
         const bottom_right_y = y + distance;
 
-        if (top_right_x > self.width() or
-            bottom_left_y > self.height() or
-            bottom_right_y > self.height())
-            return false;
-
         const top_left = self.get(x, y) orelse return false;
         const top_right = self.get(top_right_x, top_right_y) orelse return false;
         const bottom_left = self.get(bottom_left_x, bottom_left_y) orelse return false;
