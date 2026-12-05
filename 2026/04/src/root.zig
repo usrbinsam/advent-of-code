@@ -6,7 +6,7 @@ const InstructionSet = struct {
     size: usize,
 };
 
-const MAXBARCODE = 100;
+const MAXBARCODE = 4096 * 8;
 
 pub const Barcode = struct {
     // broken barcode
