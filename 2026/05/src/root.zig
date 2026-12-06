@@ -13,7 +13,7 @@ const Instruction = union(enum) {
     Backspace,
 };
 
-fn parse(s: []const u8) !?Instruction {
+pub fn parse(s: []const u8) !?Instruction {
     const bracket_open = std.mem.findScalar(u8, s, '[').?;
     const bracket_close = std.mem.findScalar(u8, s, ']').?;
 
@@ -48,7 +48,7 @@ fn toOctal(out: []u8, dec: u32) ![]u8 {
     return out[0..len];
 }
 
-const Microwave = struct {
+pub const Microwave = struct {
     val: u32,
 
     fn getDisplay(self: *Microwave, buf: []u8) usize {
@@ -88,7 +88,8 @@ const Microwave = struct {
 
                 var b: [3]u8 = undefined;
                 const l = self.getDisplay(&b);
-                self.val = try std.fmt.parseInt(u32, b[0..l], 10);
+                std.debug.print("display: {s}, backspaced = {s}\n", .{ b[0..l], b[0 .. l - 1] });
+                self.val = try std.fmt.parseInt(u32, b[0 .. l - 1], 10);
             },
         }
     }
@@ -128,6 +129,14 @@ test "microwave" {
                 .{ .Divide = 2 },
             },
             .expected = 5,
+        },
+        .{
+            .instructions = &.{
+                .{ .Append = '9' },
+                .{ .Octal = undefined },
+                .{ .Backspace = undefined },
+            },
+            .expected = 1,
         },
     };
 

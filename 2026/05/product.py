@@ -18,6 +18,6 @@ buttons: list[str] = [
 ]
 
 with open("input.txt", "w") as f:
-    for p in itertools.permutations(buttons, r=3):
-        joined = " ".join(p)
-        _ = f.write(f"{joined}\n")
+    for n in range(1, 4):
+        for p in itertools.product(buttons, repeat=n):
+            _ = f.write(" ".join(p) + "\n")
