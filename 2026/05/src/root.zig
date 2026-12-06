@@ -86,6 +86,11 @@ pub const Microwave = struct {
                     return;
                 }
 
+                if (self.val < 10) {
+                    self.val = 0;
+                    return;
+                }
+
                 var b: [3]u8 = undefined;
                 const l = self.getDisplay(&b);
                 std.debug.print("display: {s}, backspaced = {s}\n", .{ b[0..l], b[0 .. l - 1] });

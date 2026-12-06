@@ -9,7 +9,7 @@ pub fn main(init: std.process.Init) !void {
     const cwd = std.Io.Dir.cwd();
     const dir = try cwd.openDir(io, ".", .{});
     defer dir.close(io);
-    const fd = try dir.openFile(io, "./test.txt", .{});
+    const fd = try dir.openFile(io, "./input.txt", .{});
     defer fd.close(io);
 
     var buf: [4096]u8 = undefined;
