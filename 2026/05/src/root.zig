@@ -2,9 +2,11 @@
 const std = @import("std");
 const Io = std.Io;
 
+const DISPLAY = 4;
+
 // [5] [*7] [*6] [1->9] [oct] [bksp] [9] [/2] [0->8]
 
-const Instruction = union(enum) {
+pub const Instruction = union(enum) {
     Append: u8,
     Multiply: u32,
     Divide: u32,
@@ -44,8 +46,7 @@ test "parse" {
 }
 
 fn toOctal(out: []u8, dec: u32) ![]u8 {
-    const len = std.fmt.printInt(out, dec, 8, .lower, .{});
-    return out[0..len];
+    return try std.mem.print(out, "{o}", .{dec});
 }
 
 pub const Microwave = struct {
@@ -55,29 +56,38 @@ pub const Microwave = struct {
         return std.fmt.printInt(buf, self.val, 10, .lower, .{});
     }
 
+    fn setVal(self: *Microwave, v: u32) void {
+        if (v > 9999) {
+            return;
+        }
+        self.val = v;
+    }
+
     pub fn input(self: *Microwave, btn: Instruction) !void {
         switch (btn) {
-            .Append => self.val = self.val * 10 + (btn.Append - '0'),
-            .Multiply => self.val *= btn.Multiply,
+            .Append => self.setVal(self.val * 10 + (btn.Append - '0')),
+            .Multiply => self.setVal(self.val * btn.Multiply),
             .Divide => {
                 if (self.val > 0) {
-                    self.val /= btn.Divide;
+                    self.setVal(self.val / btn.Divide);
                 }
             },
             .Replace => {
-                var b: [3]u8 = undefined;
+                var b: [DISPLAY]u8 = undefined;
                 const l = self.getDisplay(&b);
                 std.mem.replaceScalar(u8, &b, btn.Replace.from, btn.Replace.to);
-                self.val = try std.fmt.parseInt(u32, b[0..l], 10);
+                const v = try std.fmt.parseInt(u32, b[0..l], 10);
+                self.setVal(v);
             },
             .Octal => {
                 // convert the u32 decimal value to octal then to a string,
                 // then convert the string value back to u32.
 
-                var b: [3]u8 = undefined;
-                const oct = try toOctal(&b, self.val);
+                var b: [DISPLAY]u8 = undefined;
+                const oct = toOctal(&b, self.val) catch return;
 
-                self.val = try std.fmt.parseInt(u32, oct, 10);
+                const v = try std.fmt.parseInt(u32, oct, 10);
+                self.setVal(v);
             },
             .Backspace => {
                 // convert u32 to its string representation,
@@ -91,9 +101,8 @@ pub const Microwave = struct {
                     return;
                 }
 
-                var b: [3]u8 = undefined;
+                var b: [DISPLAY]u8 = undefined;
                 const l = self.getDisplay(&b);
-                std.debug.print("display: {s}, backspaced = {s}\n", .{ b[0..l], b[0 .. l - 1] });
                 self.val = try std.fmt.parseInt(u32, b[0 .. l - 1], 10);
             },
         }
@@ -143,6 +152,16 @@ test "microwave" {
             },
             .expected = 1,
         },
+        .{
+            .instructions = &.{
+                .{ .Append = '9' },
+                .{ .Append = '9' },
+                .{ .Append = '9' },
+                .{ .Append = '9' },
+                .{ .Octal = undefined },
+            },
+            .expected = 9999,
+        },
     };
 
     inline for (test_cases) |tc| {
@@ -155,4 +174,35 @@ test "microwave" {
         }
         try std.testing.expectEqual(expected, tm.val);
     }
+}
+
+const contains = std.mem.containsAtLeastScalar;
+pub fn buttonMash(buttons: []Instruction, start: u32, alloc: std.mem.Allocator, max_presses: u32) !u32 {
+    var q: std.Deque(struct { u32, u32 }) = .empty; // { value, presses }
+    var seen: std.ArrayList(u32) = .empty;
+    try seen.append(alloc, 0);
+
+    try q.pushBack(alloc, .{ start, 0 });
+
+    while (q.popFront()) |v| {
+        for (buttons) |btn| {
+            var m: Microwave = .{ .val = v[0] };
+            try m.input(btn);
+
+            if (!contains(u32, seen.items, m.val, 1)) {
+                try seen.append(alloc, m.val);
+                const presses = v[1] + 1;
+                if (presses < max_presses) {
+                    try q.pushBack(alloc, .{ m.val, v[1] + 1 });
+                }
+            }
+        }
+    }
+
+    var sum: u32 = 0;
+    for (seen.items) |v| {
+        sum += v;
+    }
+
+    return sum;
 }

@@ -3,43 +3,24 @@ const Io = std.Io;
 
 const _05 = @import("_05");
 
-pub fn main(init: std.process.Init) !void {
-    const io = init.io;
-
-    const cwd = std.Io.Dir.cwd();
-    const dir = try cwd.openDir(io, ".", .{});
-    defer dir.close(io);
-    const fd = try dir.openFile(io, "./input.txt", .{});
-    defer fd.close(io);
-
-    var buf: [4096]u8 = undefined;
-    var fr = fd.reader(io, &buf);
-    const reader = &fr.interface;
-
+pub fn main() !void {
     var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
 
-    var numbers: std.ArrayList(u32) = .empty;
-    var sum: u32 = 0;
+    // const button_list = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+    const button_list = "[5] [*7] [*6] [1->9] [oct] [bksp] [9] [/2] [0->8]";
+    var instructions: [9]_05.Instruction = undefined;
 
-    while (try reader.takeDelimiter('\n')) |line| {
-        var it = std.mem.splitScalar(u8, line, ' ');
-
-        var m: _05.Microwave = .{ .val = 0 };
-        std.debug.print("{s} = ", .{line});
-        while (it.next()) |inst| {
-            const parsed = try _05.parse(inst);
-            try m.input(parsed.?);
-        }
-        std.debug.print("{d}\n", .{m.val});
-
-        if (std.mem.findScalar(u32, numbers.items, m.val) != null) {
-            continue;
-        }
-        try numbers.append(allocator, m.val);
-
-        sum += m.val;
+    var it = std.mem.splitScalar(u8, button_list, ' ');
+    var i: usize = 0;
+    while (it.next()) |inst| {
+        const btn = _05.parse(inst) catch unreachable;
+        instructions[i] = btn.?;
+        i += 1;
     }
-    std.debug.print("{d}\n", .{sum});
+
+    const result = try _05.buttonMash(&instructions, 0, allocator, 10_000);
+
+    std.debug.print("result = {d}\n", .{result});
 }
