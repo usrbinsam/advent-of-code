@@ -95,7 +95,7 @@ pub const Grid = struct {
         var i: usize = 0;
 
         while (it.next()) |entry| {
-            std.debug.print("{d} = {any}\n", .{ entry.key_ptr.*, entry.value_ptr.*.inner.items });
+            // std.debug.print("{d} = {any}\n", .{ entry.key_ptr.*, entry.value_ptr.*.inner.items });
             if (entry.value_ptr.inner.items.len == 2) {
                 corners[i] = entry.key_ptr.*;
                 i += 1;
@@ -130,7 +130,7 @@ pub const Grid = struct {
                 }
             }
         }
-        std.debug.print("no more edges\n", .{});
+        // std.debug.print("no more edges\n", .{});
     }
 
     pub fn getCenterNodeId(self: *Self) !u32 {
