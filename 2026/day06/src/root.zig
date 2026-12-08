@@ -2,21 +2,7 @@
 const std = @import("std");
 const Io = std.Io;
 
-const Node = struct {
-    id: u8,
-    connections: []u8,
-};
-
-// 1: 4,6,3
-// 2: 5,9
-// 3: 1,8
-// 4: 1,9
-// 5: 7,6,2
-// 6: 1,5,9,8
-// 7: 5,8
-// 8: 3,6.7
-// 9: 2,4,6
-//
+const Coords = struct { u32, u32 };
 
 fn Set(comptime T: type) type {
     return struct {
@@ -133,6 +119,30 @@ pub const Grid = struct {
         // std.debug.print("no more edges\n", .{});
     }
 
+    pub fn getCoords(self: *Self, nodeId: u32) !Coords {
+        const cornerIds = self.getCornerIds();
+        var corners: [2]std.AutoHashMap(u32, u32) = @splat(.init(self.alloc));
+
+        for (cornerIds[0..2], 0..2) |id, i| {
+            try self.traverseMap(id, &corners[i]);
+        }
+
+        const width = corners[0].get(cornerIds[1]).?;
+        const cornerA = corners[0].get(nodeId) orelse 0;
+        const cornerB = corners[1].get(nodeId) orelse 0;
+
+        const x = (cornerA + width - cornerB) / 2;
+        const y = (cornerA + cornerB - width) / 2;
+
+        std.debug.print("cornerA id = {d}, dist = {d} cornerB id = {d} dist = {d} width = {d} |  x = {d} y = {d}\n", .{
+            cornerIds[0], cornerA,
+            cornerIds[1], cornerB,
+            width,        x,
+            y,
+        });
+        return .{ x, y };
+    }
+
     pub fn getCenterNodeId(self: *Self) !u32 {
         const cornerIds = self.getCornerIds();
         var corners: [4]std.AutoHashMap(u32, u32) = @splat(.init(self.alloc));
@@ -211,6 +221,9 @@ test "corners" {
     }
 
     try std.testing.expectEqual(6, g1.getCenterNodeId());
+    try std.testing.expectEqualDeep(.{ 1, 2 }, g1.getCoords(1));
+    try std.testing.expectEqualDeep(.{ 2, 0 }, g1.getCoords(2));
+    try std.testing.expectEqualDeep(.{ 21, 20 }, g1.getCoords(3));
 }
 
 test "gridSlurp" {
